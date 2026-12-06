@@ -1,0 +1,109 @@
+function showSettings(){
+openSheet(
+'<h3>设置</h3>' +
+'<div class="act">' +
+'<button id="setHome">设置基地位置<small>' + (S.home ? esc(S.home.label) + " · " + S.home.lat.toFixed(4) + ", " + S.home.lng.toFixed(4) : "还没设置") + '</small></button>' +
+'<button id="setSample">载入示例数据<small>约 120 条、跨 12 周，先看看效果</small></button>' +
+'<button id="setExport">导出数据<small>下载 JSON 备份</small></button>' +
+'<button id="setImport">导入数据<small>从 JSON 文件恢复</small></button>' +
+'<button id="setClear" style="color:var(--warn)">清空全部数据<small>不可恢复</small></button>' +
+'</div>' +
+'<button class="ghost" id="sheetClose" style="margin-top:14px">关闭</button>' +
+'<input type="file" id="fileInput" accept="application/json,.json" class="hidden">'
+);
+$("sheetClose").onclick = closeSheet;
+$("setHome").onclick = showHomeForm;
+$("setSample").onclick = function(){
+if(S.visits.length && !confirm("这会覆盖当前的 " + S.visits.length + " 条记录，继续？")) return;
+S = sampleData();
+save(); closeSheet(); renderAll(); go("radius");
+toast("已载入 " + S.visits.length + " 条示例数据");
+};
+$("setExport").onclick = function(){
+var blob = new Blob([JSON.stringify(S, null, 2)], {type:"application/json"});
+var a = document.createElement("a");
+a.href = URL.createObjectURL(blob);
+a.download = "radius-" + dayKey(new Date()) + ".json";
+a.click();
+setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1500);
+toast("已导出");
+};
+$("setImport").onclick = function(){ $("fileInput").click(); };
+$("fileInput").onchange = function(e){
+var f = e.target.files[0];
+if(!f) return;
+var fr = new FileReader();
+fr.onload = function(){
+try{
+var o = JSON.parse(fr.result);
+if(!o || !Array.isArray(o.visits)) throw new Error("格式不对");
+S = { home: o.home || null, visits: o.visits };
+save(); closeSheet(); renderAll();
+toast("已导入 " + o.visits.length + " 条");
+}catch(err){ toast("导入失败：文件格式不对"); }
+};
+fr.readAsText(f);
+};
+$("setClear").onclick = function(){
+if(!confirm("清空所有记录和基地位置？不可恢复。")) return;
+S = { home: null, visits: [] };
+save(); closeSheet(); renderAll(); go("checkin");
+toast("已清空");
+};
+}
+function showHomeForm(){
+openSheet(
+'<h3>设置基地位置</h3>' +
+'<p class="tiny" style="margin:0 0 14px">半径从这里量出去。用当前位置定位最准，也可以直接填坐标。</p>' +
+'<button class="primary" id="homeGeo" style="margin-bottom:12px">用当前位置</button>' +
+'<div class="field"><label for="h-label">名称</label><input id="h-label" placeholder="例如 家 / 人民广场" value="' + esc(S.home ? S.home.label : "") + '"></div>' +
+'<div class="row2">' +
+'<div class="field"><label for="h-lat">纬度</label><input id="h-lat" inputmode="decimal" value="' + (S.home ? S.home.lat : "") + '" placeholder="31.2304"></div>' +
+'<div class="field"><label for="h-lng">经度</label><input id="h-lng" inputmode="decimal" value="' + (S.home ? S.home.lng : "") + '" placeholder="121.4737"></div>' +
+'</div>' +
+'<button class="primary" id="homeSave">保存基地</button>' +
+'<button class="ghost" id="homeCancel" style="margin-top:9px">返回</button>'
+);
+$("homeCancel").onclick = showSettings;
+$("homeGeo").onclick = function(){
+var btn = $("homeGeo");
+btn.disabled = true; btn.textContent = "定位中…";
+if(!navigator.geolocation){
+btn.disabled = false; btn.textContent = "用当前位置";
+toast("这个浏览器不支持定位，请手填坐标");
+return;
+}
+navigator.geolocation.getCurrentPosition(function(pos){
+$("h-lat").value = pos.coords.latitude.toFixed(6);
+$("h-lng").value = pos.coords.longitude.toFixed(6);
+btn.disabled = false; btn.textContent = "用当前位置";
+toast("已填入坐标");
+}, function(){
+btn.disabled = false; btn.textContent = "用当前位置";
+toast("定位失败，手填经纬度即可");
+}, {timeout:8000, enableHighAccuracy:false});
+};
+$("homeSave").onclick = function(){
+var lat = parseFloat($("h-lat").value), lng = parseFloat($("h-lng").value);
+if(!isFinite(lat) || !isFinite(lng)){ toast("请填写有效的经纬度"); return; }
+S.home = { lat: lat, lng: lng, label: $("h-label").value.trim() || "基地", at: new Date().toISOString() };
+save(); closeSheet(); renderAll();
+toast("基地已保存");
+};
+}
+/* 视图切换 */
+function go(view){
+document.querySelectorAll("section.view").forEach(function(s){
+s.classList.toggle("on", s.id === "view-" + view);
+});
+document.querySelectorAll(".tab").forEach(function(t){
+t.classList.toggle("on", t.dataset.view === view);
+});
+window.scrollTo({top:0, behavior:"instant"});
+}
+function renderAll(){
+renderCheckin();
+renderRadius();
+renderPattern();
+}
+/* 事件绑定 */
