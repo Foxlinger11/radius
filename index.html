@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>半径 · 生活半径记录</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header>
+  <div class="wrap hrow">
+    <div class="brand">
+      <h1>半径</h1>
+      <span id="homeLabel">未设置基地</span>
+    </div>
+    <button class="iconbtn" id="btnSettings" aria-label="设置">⚙</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ============ 打卡 ============ -->
+  <section class="view on" id="view-checkin">
+    <div class="card">
+      <h2>记录一次到访</h2>
+      <button class="primary" id="btnRecord">记录当前位置</button>
+      <p class="tiny" id="geoHint" style="margin:10px 0 0"></p>
+    </div>
+
+    <form class="card hidden" id="addForm">
+      <h2 id="addTitle">补全这次到访</h2>
+      <div id="addWarn" class="warnbox hidden"></div>
+      <div class="field">
+        <label for="f-name">地点名</label>
+        <input id="f-name" placeholder="例如 转角咖啡" maxlength="40" autocomplete="off">
+      </div>
+      <div class="field">
+        <label>类别</label>
+        <div class="chips" id="f-cats"></div>
+      </div>
+      <details id="estBox">
+        <summary>没有坐标？用距离和方位估算</summary>
+        <div class="row2" style="margin-top:12px">
+          <div class="field">
+            <label for="f-km">离家距离 (公里)</label>
+            <input id="f-km" inputmode="decimal" placeholder="2.4">
+          </div>
+          <div class="field">
+            <label for="f-dir">方位</label>
+            <select id="f-dir"></select>
+          </div>
+        </div>
+      </details>
+      <div class="row2">
+        <div class="field">
+          <label for="f-lat">纬度</label>
+          <input id="f-lat" inputmode="decimal" placeholder="自动或粘贴">
+        </div>
+        <div class="field">
+          <label for="f-lng">经度</label>
+          <input id="f-lng" inputmode="decimal" placeholder="自动或粘贴">
+        </div>
+      </div>
+      <button type="submit" class="primary">保存这条</button>
+      <button type="button" class="ghost" id="btnCancelAdd" style="margin-top:9px">取消</button>
+    </form>
+
+    <div class="card" id="recentCard">
+      <h2>最近</h2>
+      <ul class="list" id="recentList"></ul>
+    </div>
+  </section>
+
+  <!-- ============ 我的半径 ============ -->
+  <section class="view" id="view-radius">
+    <div id="radiusBody"></div>
+  </section>
+
+  <!-- ============ 规律 ============ -->
+  <section class="view" id="view-pattern">
+    <div id="patternBody"></div>
+  </section>
+
+</main>
+
+<nav class="tabbar">
+  <div class="tabs">
+    <button class="tab on" data-view="checkin">
+      <svg viewBox="0 0 24 24"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+      打卡
+    </button>
+    <button class="tab" data-view="radius">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/></svg>
+      我的半径
+    </button>
+    <button class="tab" data-view="pattern">
+      <svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>
+      规律
+    </button>
+  </div>
+</nav>
+
+<div class="sheet" id="sheet">
+  <div class="sheetbox" id="sheetBox"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="core.js"></script>
+<script src="views.js"></script>
+</body>
+</html>
