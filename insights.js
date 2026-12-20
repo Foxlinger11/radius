@@ -115,39 +115,4 @@ out.push({ score: 88, text: '已经连续 <span class="n">' + streak + '</span> 
 out.sort(function(a, b){ return b.score - a.score; });
 return out;
 }
-/* 建议 */
-function editVisit(id){
-var v = null;
-S.visits.forEach(function(x){ if(x.id === id) v = x; });
-if(!v) return;
-var dt = new Date(v.at);
-var when = isNaN(dt.getTime()) ? "" : localInputValue(dt);
-openSheet(
-'<h3>修改这条记录</h3>' +
-'<div class="field"><label for="e-name">地点名</label><input id="e-name" maxlength="40" value="' + esc(v.name || "") + '"></div>' +
-'<div class="field"><label>类别</label><div class="chips" id="e-cats">' + CATS.map(function(c){
-return '<button type="button" class="chip' + (c === (v.category || "其他") ? " on" : "") + '" data-ecat="' + c + '">' + c + '</button>';
-}).join("") + '</div></div>' +
-'<div class="field"><label for="e-when">什么时候去的</label><input id="e-when" type="datetime-local" value="' + when + '"></div>' +
-'<button class="primary" id="e-save" type="button">保存修改</button>' +
-'<button class="ghost" id="e-cancel" type="button" style="margin-top:9px">取消</button>'
-);
-var ecat = v.category || "其他";
-$("e-cats").addEventListener("click", function(ev){
-var b = ev.target.closest("[data-ecat]");
-if(!b) return;
-ecat = b.getAttribute("data-ecat");
-document.querySelectorAll("#e-cats .chip").forEach(function(c){ c.classList.toggle("on", c.getAttribute("data-ecat") === ecat); });
-});
-$("e-cancel").onclick = closeSheet;
-$("e-save").onclick = function(){
-var nm = $("e-name").value.trim();
-if(!nm){ toast("给这个地方起个名字"); return; }
-var t = new Date($("e-when").value);
-if(isNaN(t.getTime())) t = new Date(v.at);
-if(t.getTime() > Date.now() + 60000) t = new Date();
-v.name = nm; v.category = ecat; v.at = t.toISOString();
-save(); closeSheet(); renderAll();
-toast("已更新");
-};
-}
+
