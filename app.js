@@ -1,4 +1,13 @@
+function injectWhenField(){
+if($("f-when")) return;
+var frm = $("addForm");
+var wf = document.createElement("div");
+wf.className = "field";
+wf.innerHTML = '<label for="f-when">什么时候去的</label><input id="f-when" type="datetime-local">';
+frm.insertBefore(wf, frm.querySelector('button[type="submit"]'));
+}
 function bind(){
+injectWhenField();
 document.querySelectorAll(".tab").forEach(function(t){
 t.onclick = function(){ go(t.dataset.view); };
 });
@@ -33,6 +42,7 @@ $("btnCancelAdd").onclick = function(){
 $("addForm").classList.add("hidden");
 $("geoHint").textContent = "";
 $("f-name").value = ""; $("f-lat").value = ""; $("f-lng").value = ""; $("f-km").value = "";
+if($("f-when")) $("f-when").value = "";
 };
 // 类别 chip
 $("f-cats").addEventListener("click", function(e){
@@ -48,7 +58,12 @@ $("addForm").addEventListener("submit", function(e){
 e.preventDefault();
 var name = $("f-name").value.trim();
 if(!name){ toast("给这个地方起个名字"); $("f-name").focus(); return; }
-var lat = parseFloat($("f-lat").value), lng = parseFloat($("f-lng").value);
+var rawLat = $("f-lat").value.trim();
+var lat = parseFloat(rawLat), lng = parseFloat($("f-lng").value);
+if((rawLat.indexOf(",") >= 0 || rawLat.indexOf("，") >= 0) && !$("f-lng").value.trim()){
+var parts = rawLat.split(/[,，\s]+/).filter(function(x){ return x !== ""; });
+if(parts.length >= 2){ lat = parseFloat(parts[0]); lng = parseFloat(parts[1]); $("f-lat").value = parts[0]; $("f-lng").value = parts[1]; }
+}
 var source = pendingSource;
 if(!isFinite(lat) || !isFinite(lng)){
 var km = parseFloat($("f-km").value), dir = parseFloat($("f-dir").value);
@@ -61,14 +76,17 @@ var pos = offsetFrom(S.home, km, isFinite(dir) ? dir : 0);
 lat = pos.lat; lng = pos.lng;
 source = "estimate";
 }
+var at = new Date($("f-when") && $("f-when").value ? $("f-when").value : Date.now());
+if(isNaN(at.getTime()) || at.getTime() > Date.now() + 60000) at = new Date();
 S.visits.push({
 id: "v" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
 name: name, lat: lat, lng: lng, category: activeCat,
-at: new Date().toISOString(), source: source, note: ""
+at: at.toISOString(), source: source, note: ""
 });
 save();
 $("addForm").classList.add("hidden");
 $("f-name").value = ""; $("f-lat").value = ""; $("f-lng").value = ""; $("f-km").value = "";
+if($("f-when")) $("f-when").value = "";
 $("geoHint").textContent = "";
 var d = S.home ? distKm(S.home, {lat:lat, lng:lng}) : null;
 var dirTx = S.home ? DIRS[dirIndex(bearingDeg(S.home, {lat:lat, lng:lng}))] : "";
@@ -84,6 +102,18 @@ S.visits = S.visits.filter(function(v){ return v.id !== id; });
 save(); renderAll();
 toast("已删除");
 });
+// 常去的地方 / 首次引导 / 修改条目 / 备份时间
+document.addEventListener("click", function(e){
+var q = e.target.closest("[data-quick]");
+if(q){ quickAdd(q.getAttribute("data-quick")); return; }
+if(e.target.closest("#btnSetHome")){ showHomeForm(); return; }
+var ed = e.target.closest("[data-edit]");
+if(ed){ editVisit(ed.getAttribute("data-edit")); return; }
+if(e.target.closest("#setExport")){
+S.lastExport = Date.now(); save();
+var bi = $("backupInfo"); if(bi) bi.textContent = backupHintText();
+}
+});
 }
 function hintForGeoError(err){
 if(!err) return "定位失败，用下面的表单手动添加。";
@@ -92,6 +122,36 @@ if(err.code === 2) return "暂时拿不到坐标。用下面的表单手动添�
 if(err.code === 3) return "定位超时。用下面的表单手动添加。";
 return "定位失败，用下面的表单手动添加。";
 }
+function quickAdd(id){
+var src = null;
+S.visits.forEach(function(v){ if(v.id === id) src = v; });
+if(!src) return;
+S.visits.push({
+id: "v" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+name: src.name, lat: src.lat, lng: src.lng, category: src.category || "其他",
+at: new Date().toISOString(), source: src.source || "manual", note: ""
+});
+save(); renderAll();
+toast("已记下「" + (src.name || "未命名") + "」，记错了点条目右边的 × 删除");
+}
+function backupHintText(){
+return S.lastExport
+? ("上次备份：" + fmtDate(S.lastExport) + " · 记录只存在这个浏览器里")
+: "还没备份过 · 记录只存在这个浏览器里，换设备或清缓存会丢，建议偶尔导出一份";
+}
+var _baseShowSettings = showSettings;
+showSettings = function(){
+_baseShowSettings();
+var box = $("sheetBox");
+if(box && !$("backupInfo")){
+var info = document.createElement("p");
+info.id = "backupInfo";
+info.className = "tiny";
+info.style.cssText = "margin:12px 0 0";
+info.textContent = backupHintText();
+box.insertBefore(info, $("sheetClose"));
+}
+};
 /* 启动 */
 load();
 injectAddControls();
