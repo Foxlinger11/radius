@@ -1,6 +1,4 @@
-/* HEAD */
 "use strict";
-/* 常量 */
 var CATS = ["餐饮","工作","运动","社交","探索","其他"];
 var DIRS = ["北","东北","东","东南","南","西南","西","西北"]; // 0° 起顺时针，每 45°
 var TIMES = ["早晨","上午","中午","下午","晚上","深夜"];
@@ -9,7 +7,6 @@ var KEY = "radius.v2";
 var S = { home: null, visits: [] };
 var activeCat = "探索";
 var pendingCoords = null, pendingSource = "manual";
-/* 工具 */
 function $(id){ return document.getElementById(id); }
 function toRad(d){ return d * Math.PI / 180; }
 function toDeg(r){ return r * 180 / Math.PI; }
@@ -55,6 +52,13 @@ function fmtDate(d){
 var x = new Date(d);
 return (x.getMonth()+1) + "月" + x.getDate() + "日";
 }
+function fmtClock(d){
+var x = new Date(d);
+return String(x.getHours()).padStart(2, "0") + ":" + String(x.getMinutes()).padStart(2, "0");
+}
+function fmtDateTime(d){
+return fmtDate(d) + " " + fmtClock(d);
+}
 function esc(s){
 return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
 return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
@@ -76,7 +80,6 @@ t.classList.add("on");
 clearTimeout(t._tm);
 t._tm = setTimeout(function(){ t.classList.remove("on"); }, 2000);
 }
-/* 存储 */
 function load(){
 try{
 var raw = localStorage.getItem(KEY);
@@ -89,12 +92,11 @@ return v && isFinite(v.lat) && isFinite(v.lng) && v.at;
 });
 }
 }
-}catch(e){ /* 存储不可用则内存态运行 */ }
+}catch(e){  }
 }
 function save(){
 try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){}
 }
-/* 派生数据 */
 function enriched(){
 if(!S.home) return [];
 return S.visits.map(function(v){
@@ -115,10 +117,8 @@ n: list.filter(function(r){ return r.d >= e[0] && r.d < e[1]; }).length
 };
 });
 }
-/* 渲染：打卡 */
 function renderCheckin(){
 $("homeLabel").textContent = S.home ? (S.home.label || "基地") : "未设置基地";
-// 首次使用：把「先定个家」做成一个能直接点的卡片
 var cta = $("ctaHome");
 if(!cta){
 cta = document.createElement("div");
@@ -129,7 +129,6 @@ sec.insertBefore(cta, sec.firstChild);
 if(!S.home){
 cta.innerHTML = '<div class="card" style="border-color:var(--accent)"><h2>第一步 · 先定个「家」</h2><p class="muted" style="margin:0 0 12px">半径是从家量出去的。用定位最准，也可以手填坐标。</p><button type="button" class="primary" id="btnSetHome">设置我的家</button></div>';
 }else if(cta.innerHTML){ cta.innerHTML = ''; }
-// 常去的地方：点一下＝记到现在
 var quick = $("quickWrap");
 if(!quick){
 quick = document.createElement("div");
@@ -151,12 +150,14 @@ var items = S.visits.slice().sort(function(a,b){ return new Date(b.at) - new Dat
 list.innerHTML = items.map(function(v){
 var d = S.home ? distKm(S.home, v) : null;
 var dir = S.home ? DIRS[dirIndex(bearingDeg(S.home, v))] : "";
-var meta = [v.category || "其他", fmtDate(v.at)];
+var meta = [v.category || "其他", fmtDateTime(v.at)];
 if(v.source === "estimate") meta.push("估算");
 return '<li class="item">' +
 '<span class="dot"></span>' +
 '<div class="main" data-edit="' + esc(v.id) + '" style="cursor:pointer" title="点一下可以修改"><b>' + esc(v.name || "未命名") + '</b>' +
-'<small>' + esc(meta.join(" · ")) + '</small></div>' +
+(v.addr ? '<span class="addr">' + esc(v.addr) + '</span>' : '') +
+'<small>' + esc(meta.join(" · ")) + '</small>' +
+(v.note ? '<span class="note">「' + esc(v.note) + '」</span>' : '') + '</div>' +
 (d === null ? '' : '<span class="km">' + d.toFixed(1) + ' km ' + dir + '</span>') +
 '<button class="del" data-del="' + esc(v.id) + '" aria-label="删除">×</button>' +
 '</li>';
@@ -164,10 +165,11 @@ return '<li class="item">' +
 }
 function openAdd(fromGps){
 $("addForm").classList.remove("hidden");
-$("addTitle").textContent = fromGps ? "补全这次到访" : "手动添加一次到访";
+$("addTitle").textContent = fromGps ? "补全这一程" : "手动记一程";
 pendingSource = fromGps ? "gps" : "manual";
 var wf = $("f-when");
 if(wf) wf.value = localInputValue(new Date());
+["f-addr", "f-note", "f-lat", "f-lng", "f-km"].forEach(function(id){ var el = $(id); if(el) el.value = ""; });
 if(!S.home){
 var w = $("addWarn");
 w.classList.remove("hidden");
