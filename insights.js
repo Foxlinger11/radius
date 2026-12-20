@@ -1,3 +1,24 @@
+function localInputValue(d){
+d = d || new Date();
+function p(x){ return String(x).padStart(2, "0"); }
+return d.getFullYear() + "-" + p(d.getMonth()+1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes());
+}
+function placeKeyOf(v){
+var n = ((v && v.name) || "").trim().toLowerCase();
+return n ? "n:" + n : "c:" + v.lat.toFixed(3) + "," + v.lng.toFixed(3);
+}
+function topPlaces(n){
+var map = {}, keys = [];
+S.visits.forEach(function(v){
+var k = placeKeyOf(v);
+if(!map[k]){ map[k] = { v: v, count: 0, last: 0 }; keys.push(k); }
+var e = map[k]; e.count++;
+var t = new Date(v.at).getTime();
+if(!(t < e.last)){ e.last = t; e.v = v; }
+});
+keys.sort(function(a, b){ return map[b].count - map[a].count || map[b].last - map[a].last; });
+return keys.slice(0, n || 4).map(function(k){ return map[k]; });
+}
 function buildInsights(now){
 var list = enriched();
 var out = [];
@@ -18,9 +39,7 @@ text: '过去 90 天你 <span class="n">' + p + '%</span> 的到访都在 3 公�
 var last30 = list.filter(function(r){ return daysAgo(r.t, now) <= 30; });
 var prev30 = list.filter(function(r){ var a = daysAgo(r.t, now); return a > 30 && a <= 60; });
 if(last30.length >= 3 && prev30.length >= 3){
-var seen = {};
-list.slice().sort(function(a,b){ return a.t - b.t; });
-var placeKeyAll = function(r){ return (r.v.name || "") + "|" + r.v.lat.toFixed(3) + "|" + r.v.lng.toFixed(3); };
+var placeKeyAll = function(r){ return placeKeyOf(r.v); };
 var firstSeen = {};
 list.slice().sort(function(a,b){ return a.t - b.t; }).forEach(function(r){ if(!firstSeen[placeKeyAll(r)]) firstSeen[placeKeyAll(r)] = r.t; });
 var freshNow = last30.filter(function(r){ return daysAgo(firstSeen[placeKeyAll(r)], now) <= 30; }).length;
@@ -85,7 +104,7 @@ text: delta > 0
 var days = {};
 list.forEach(function(r){ days[dayKey(r.t)] = (days[dayKey(r.t)] || 0) + 1; });
 var streak = 0;
-for(var i = 0; i < 60; i++){
+for(var i = 1; i <= 60; i++){
 var d = new Date(now); d.setDate(d.getDate() - i);
 if(days[dayKey(d)]) break;
 streak++;
@@ -97,3 +116,38 @@ out.sort(function(a, b){ return b.score - a.score; });
 return out;
 }
 /* 建议 */
+function editVisit(id){
+var v = null;
+S.visits.forEach(function(x){ if(x.id === id) v = x; });
+if(!v) return;
+var dt = new Date(v.at);
+var when = isNaN(dt.getTime()) ? "" : localInputValue(dt);
+openSheet(
+'<h3>修改这条记录</h3>' +
+'<div class="field"><label for="e-name">地点名</label><input id="e-name" maxlength="40" value="' + esc(v.name || "") + '"></div>' +
+'<div class="field"><label>类别</label><div class="chips" id="e-cats">' + CATS.map(function(c){
+return '<button type="button" class="chip' + (c === (v.category || "其他") ? " on" : "") + '" data-ecat="' + c + '">' + c + '</button>';
+}).join("") + '</div></div>' +
+'<div class="field"><label for="e-when">什么时候去的</label><input id="e-when" type="datetime-local" value="' + when + '"></div>' +
+'<button class="primary" id="e-save" type="button">保存修改</button>' +
+'<button class="ghost" id="e-cancel" type="button" style="margin-top:9px">取消</button>'
+);
+var ecat = v.category || "其他";
+$("e-cats").addEventListener("click", function(ev){
+var b = ev.target.closest("[data-ecat]");
+if(!b) return;
+ecat = b.getAttribute("data-ecat");
+document.querySelectorAll("#e-cats .chip").forEach(function(c){ c.classList.toggle("on", c.getAttribute("data-ecat") === ecat); });
+});
+$("e-cancel").onclick = closeSheet;
+$("e-save").onclick = function(){
+var nm = $("e-name").value.trim();
+if(!nm){ toast("给这个地方起个名字"); return; }
+var t = new Date($("e-when").value);
+if(isNaN(t.getTime())) t = new Date(v.at);
+if(t.getTime() > Date.now() + 60000) t = new Date();
+v.name = nm; v.category = ecat; v.at = t.toISOString();
+save(); closeSheet(); renderAll();
+toast("已更新");
+};
+}
