@@ -16,7 +16,7 @@ out.push('另一个空方向是「' + DIRS[blank[1]] + '」。比起第一次，
 }
 var seen = {}, fresh = [];
 list.slice().sort(function(a,b){ return a.t - b.t; }).forEach(function(r){
-var k = (r.v.name||"") + "|" + r.v.lat.toFixed(3);
+var k = placeKeyOf(r.v);
 if(!seen[k]){ seen[k] = r.t; fresh.push(r); }
 });
 var lastNew = fresh.length ? fresh[fresh.length - 1].t : now;
