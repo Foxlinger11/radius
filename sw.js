@@ -1,9 +1,9 @@
 /* 半径 · service worker — 网络优先，离线兜底 */
-var CACHE = 'radius-v1';
+var CACHE = 'radius-v2';
 var ASSETS = [
   './', './index.html', './styles-1.css', './styles-2.css',
   './core.js', './checkin.js', './radius.js', './insights.js', './advice.js',
-  './pattern.js', './sample.js', './settings.js', './app.js',
+  './pattern.js', './sample.js', './settings.js', './map.js', './places.js', './app.js',
   './manifest.webmanifest', './icon-192.png', './icon-512.png'
 ];
 
