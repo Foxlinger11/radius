@@ -4,6 +4,7 @@ openSheet(
 '<div class="act">' +
 '<button id="setHome">设置基地位置<small>' + (S.home ? esc(S.home.label) + " · " + S.home.lat.toFixed(4) + ", " + S.home.lng.toFixed(4) : "还没设置") + '</small></button>' +
 '<button id="setSample">载入示例数据<small>约 120 条、跨 12 周，先看看效果</small></button>' +
+'<button id="setDropSample">删除示例数据<small>只删示例，保留你自己记的</small></button>' +
 '<button id="setExport">导出数据<small>下载 JSON 备份</small></button>' +
 '<button id="setImport">导入数据<small>从 JSON 文件恢复</small></button>' +
 '<button id="setClear" style="color:var(--warn)">清空全部数据<small>不可恢复</small></button>' +
@@ -15,9 +16,33 @@ $("sheetClose").onclick = closeSheet;
 $("setHome").onclick = showHomeForm;
 $("setSample").onclick = function(){
 if(S.visits.length && !confirm("这会覆盖当前的 " + S.visits.length + " 条记录，继续？")) return;
+try { localStorage.setItem("radius.v2.preSample", JSON.stringify(S)); } catch(e){}
 S = sampleData();
 save(); closeSheet(); renderAll(); go("radius");
 toast("已载入 " + S.visits.length + " 条示例数据");
+};
+$("setDropSample").onclick = function(){
+var kept = S.visits.filter(function(v){ return !/^s\d+$/.test(v.id || ""); });
+var removed = S.visits.length - kept.length;
+if(!removed){ toast("没有示例数据"); return; }
+if(!confirm("删掉 " + removed + " 条示例记录，保留你自己的 " + kept.length + " 条？")) return;
+var restoredHome = null;
+try {
+var bk = JSON.parse(localStorage.getItem("radius.v2.preSample") || "null");
+if(bk){
+var have = {};
+kept.forEach(function(v){ have[v.id] = 1; });
+(bk.visits || []).forEach(function(v){
+if(!/^s\d+$/.test(v.id || "") && !have[v.id]){ kept.push(v); have[v.id] = 1; }
+});
+if(bk.home) restoredHome = bk.home;
+localStorage.removeItem("radius.v2.preSample");
+}
+} catch(e){}
+S.visits = kept;
+if(restoredHome) S.home = restoredHome;
+save(); closeSheet(); renderAll();
+toast("已删除 " + removed + " 条示例数据" + (restoredHome ? "，基地已恢复" : ""));
 };
 $("setExport").onclick = function(){
 var blob = new Blob([JSON.stringify(S, null, 2)], {type:"application/json"});
