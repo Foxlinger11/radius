@@ -30,7 +30,7 @@ months.push({ y: d.getFullYear(), m: d.getMonth(), label: (d.getMonth()+1) + "æœ
 }
 var seen = {};
 list.slice().sort(function(a,b){ return a.t - b.t; }).forEach(function(r){
-var k = (r.v.name||"") + "|" + r.v.lat.toFixed(3) + "|" + r.v.lng.toFixed(3);
+var k = placeKeyOf(r.v);
 var isNew = !seen[k];
 seen[k] = true;
 for(var i = 0; i < months.length; i++){
