@@ -17,6 +17,14 @@ for(var i = 0; i < 8; i++){ acc += dirWeights[i]; if(r <= acc) return i; }
 return 2;
 }
 var pool = [];
+var notes = {
+"餐饮": ["一碗热汤下肚，今天才算真的开始。", "老板记得我不吃葱。这种被记得的感觉挺好。", "坐窗边看了一会儿街，什么也没想。"],
+"工作": ["又是熟悉的那条路，闭着眼都能走。", "事情很多，但至少晚饭是好好吃的。", "换个地方干活，脑子好像转得快一点。"],
+"运动": ["出了一身汗，天也亮了一点。", "跑起来的时候，烦恼跟不上。", "身体先醒过来，人再跟上。"],
+"社交": ["和老朋友坐着，什么都不说也不尴尬。", "聊到一半才发现，大家都在硬撑。", "散场之后走了一段夜路，很安静。"],
+"探索": ["原来拐过这个弯，是另一片天地。", "地图上多了一个点，心里也多了一点什么。", "出门前还犹豫，回来觉得值。", "陌生人的一句指路，让我在巷子里多绕了十分钟。"],
+"其他": ["日常琐碎，也算是生活半径的一部分。", "顺手记一下，原来这就是我的日常。"]
+};
 function makePlace(cat, km, dir){
 var src = names[cat] || names["其他"];
 var nm = src[Math.floor(rnd() * src.length)];
@@ -73,7 +81,7 @@ lng: place.lng,
 category: place.cat,
 at: at.toISOString(),
 source: "estimate",
-note: ""
+note: (notes[place.cat] && notes[place.cat][Math.abs(Math.floor(place.lng * 1000)) % notes[place.cat].length]) || ""
 });
 }
 }
