@@ -118,6 +118,30 @@ n: list.filter(function(r){ return r.d >= e[0] && r.d < e[1]; }).length
 /* 渲染：打卡 */
 function renderCheckin(){
 $("homeLabel").textContent = S.home ? (S.home.label || "基地") : "未设置基地";
+// 首次使用：把「先定个家」做成一个能直接点的卡片
+var cta = $("ctaHome");
+if(!cta){
+cta = document.createElement("div");
+cta.id = "ctaHome";
+var sec = $("view-checkin");
+sec.insertBefore(cta, sec.firstChild);
+}
+if(!S.home){
+cta.innerHTML = '<div class="card" style="border-color:var(--accent)"><h2>第一步 · 先定个「家」</h2><p class="muted" style="margin:0 0 12px">半径是从家量出去的。用定位最准，也可以手填坐标。</p><button type="button" class="primary" id="btnSetHome">设置我的家</button></div>';
+}else if(cta.innerHTML){ cta.innerHTML = ''; }
+// 常去的地方：点一下＝记到现在
+var quick = $("quickWrap");
+if(!quick){
+quick = document.createElement("div");
+quick.id = "quickWrap";
+var rc = $("recentCard");
+rc.insertBefore(quick, rc.firstChild);
+}
+var tops = S.visits.length >= 3 ? topPlaces(4) : [];
+if(tops.length){
+quick.innerHTML = '<div class="tiny" style="margin:-4px 0 8px">常去的地方 · 点一下记到现在</div><div class="chips" style="margin-bottom:16px">' +
+tops.map(function(e){ return '<button type="button" class="chip" data-quick="' + esc(e.v.id) + '">' + esc(e.v.name || "未命名") + '</button>'; }).join("") + '</div>';
+}else if(quick.innerHTML){ quick.innerHTML = ''; }
 var list = $("recentList");
 if(!S.visits.length){
 list.innerHTML = '<li class="empty"><b>还没有记录</b>点上面的按钮记录第一个地方。<br>想去的地方先从最近的开始。</li>';
@@ -131,7 +155,7 @@ var meta = [v.category || "其他", fmtDate(v.at)];
 if(v.source === "estimate") meta.push("估算");
 return '<li class="item">' +
 '<span class="dot"></span>' +
-'<div class="main"><b>' + esc(v.name || "未命名") + '</b>' +
+'<div class="main" data-edit="' + esc(v.id) + '" style="cursor:pointer" title="点一下可以修改"><b>' + esc(v.name || "未命名") + '</b>' +
 '<small>' + esc(meta.join(" · ")) + '</small></div>' +
 (d === null ? '' : '<span class="km">' + d.toFixed(1) + ' km ' + dir + '</span>') +
 '<button class="del" data-del="' + esc(v.id) + '" aria-label="删除">×</button>' +
@@ -142,6 +166,8 @@ function openAdd(fromGps){
 $("addForm").classList.remove("hidden");
 $("addTitle").textContent = fromGps ? "补全这次到访" : "手动添加一次到访";
 pendingSource = fromGps ? "gps" : "manual";
+var wf = $("f-when");
+if(wf) wf.value = localInputValue(new Date());
 if(!S.home){
 var w = $("addWarn");
 w.classList.remove("hidden");
