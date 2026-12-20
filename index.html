@@ -30,24 +30,35 @@
 
 <main class="wrap">
 
-  <!-- ============ 打卡 ============ -->
+  <!-- ============ 奇途 ============ -->
   <section class="view on" id="view-checkin">
     <div class="card">
-      <h2>记录一次到访</h2>
+      <h2>奇途 · 记下一程</h2>
       <button class="primary" id="btnRecord">记录当前位置</button>
       <p class="tiny" id="geoHint" style="margin:10px 0 0"></p>
     </div>
 
     <form class="card hidden" id="addForm">
-      <h2 id="addTitle">补全这次到访</h2>
+      <h2 id="addTitle">补全这一程</h2>
       <div id="addWarn" class="warnbox hidden"></div>
       <div class="field">
         <label for="f-name">地点名</label>
-        <input id="f-name" placeholder="例如 转角咖啡" maxlength="40" autocomplete="off">
+        <input id="f-name" placeholder="例如 湖光岩" maxlength="40" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="f-addr">地图地址</label>
+        <div class="addrrow">
+          <input id="f-addr" placeholder="省 / 市 / 区 / 街道，自动识别或手填" maxlength="80" autocomplete="off">
+          <button type="button" class="mini" id="btnPickMap">地图选点</button>
+        </div>
       </div>
       <div class="field">
         <label>类别</label>
         <div class="chips" id="f-cats"></div>
+      </div>
+      <div class="field">
+        <label for="f-note">这一程的感悟</label>
+        <textarea id="f-note" rows="3" maxlength="300" placeholder="此刻想到什么？一句话也行"></textarea>
       </div>
       <details id="estBox">
         <summary>没有坐标？用距离和方位估算</summary>
@@ -72,7 +83,7 @@
           <input id="f-lng" inputmode="decimal" placeholder="自动或粘贴">
         </div>
       </div>
-      <button type="submit" class="primary">保存这条</button>
+      <button type="submit" class="primary">保存这一程</button>
       <button type="button" class="ghost" id="btnCancelAdd" style="margin-top:9px">取消</button>
     </form>
 
@@ -98,7 +109,7 @@
   <div class="tabs">
     <button class="tab on" data-view="checkin">
       <svg viewBox="0 0 24 24"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
-      打卡
+      奇途
     </button>
     <button class="tab" data-view="radius">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/></svg>
@@ -125,6 +136,8 @@
 <script src="pattern.js"></script>
 <script src="sample.js"></script>
 <script src="settings.js"></script>
+<script src="map.js"></script>
+<script src="places.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
