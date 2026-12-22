@@ -4,7 +4,7 @@ var DIRS = ["北","东北","东","东南","南","西南","西","西北"]; // 0°
 var TIMES = ["早晨","上午","中午","下午","晚上","深夜"];
 var EARTH = 6371;
 var KEY = "radius.v2";
-var S = { home: null, visits: [] };
+var S = { home: null, visits: [], trash: [] };
 var activeCat = "探索";
 var pendingCoords = null, pendingSource = "manual";
 function $(id){ return document.getElementById(id); }
@@ -73,29 +73,26 @@ if(h >= 14 && h < 18) return 3;
 if(h >= 18 && h < 22) return 4;
 return 5;
 }
-function toast(msg){
-var t = $("toast");
-t.textContent = msg;
-t.classList.add("on");
-clearTimeout(t._tm);
-t._tm = setTimeout(function(){ t.classList.remove("on"); }, 2000);
-}
 function load(){
 try{
+var o = (typeof loadWithBackup === "function") ? loadWithBackup() : null;
+if(!o){
 var raw = localStorage.getItem(KEY);
-if(raw){
-var o = JSON.parse(raw);
+if(raw) o = JSON.parse(raw);
+}
 if(o && Array.isArray(o.visits)){
 S.home = o.home || null;
 S.visits = o.visits.filter(function(v){
 return v && isFinite(v.lat) && isFinite(v.lng) && v.at;
 });
-}
+S.trash = Array.isArray(o.trash) ? o.trash.filter(function(t){ return t && t.v && t.v.id; }) : [];
+S.lastExport = o.lastExport || 0;
 }
 }catch(e){  }
 }
 function save(){
 try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){}
+if(typeof backupAfterSave === "function"){ try{ backupAfterSave(S); }catch(e){} }
 }
 function enriched(){
 if(!S.home) return [];
@@ -107,15 +104,6 @@ d: distKm(S.home, v),
 b: bearingDeg(S.home, v)
 };
 }).filter(function(r){ return !isNaN(r.t.getTime()); });
-}
-function ringBuckets(list){
-var edges = [[0,1],[1,3],[3,5],[5,10],[10,20],[20,Infinity]];
-return edges.map(function(e){
-return {
-label: e[1] === Infinity ? "20+ km" : e[0] + "–" + e[1] + " km",
-n: list.filter(function(r){ return r.d >= e[0] && r.d < e[1]; }).length
-};
-});
 }
 function renderCheckin(){
 $("homeLabel").textContent = S.home ? (S.home.label || "基地") : "未设置基地";
@@ -159,7 +147,7 @@ return '<li class="item">' +
 '<small>' + esc(meta.join(" · ")) + '</small>' +
 (v.note ? '<span class="note">「' + esc(v.note) + '」</span>' : '') + '</div>' +
 (d === null ? '' : '<span class="km">' + d.toFixed(1) + ' km ' + dir + '</span>') +
-'<button class="del" data-del="' + esc(v.id) + '" aria-label="删除">×</button>' +
+'<button class="del" data-del="' + esc(v.id) + '" aria-label="删除这一条" title="删除">×</button>' +
 '</li>';
 }).join("");
 }
@@ -169,7 +157,8 @@ $("addTitle").textContent = fromGps ? "补全这一程" : "手动记一程";
 pendingSource = fromGps ? "gps" : "manual";
 var wf = $("f-when");
 if(wf) wf.value = localInputValue(new Date());
-["f-addr", "f-note", "f-lat", "f-lng", "f-km"].forEach(function(id){ var el = $(id); if(el) el.value = ""; });
+["f-name", "f-addr", "f-note", "f-lat", "f-lng", "f-km"].forEach(function(id){ var el = $(id); if(el) el.value = ""; });
+var ar = $("f-addr-res"); if(ar){ ar.classList.add("hidden"); ar.innerHTML = ""; }
 if(!S.home){
 var w = $("addWarn");
 w.classList.remove("hidden");
@@ -178,5 +167,5 @@ w.innerHTML = "还没设置基地位置。先去设置里定个「家」，距�
 $("addWarn").classList.add("hidden");
 }
 if(!S.home) $("estBox").open = true;
-$("addForm").scrollIntoView({behavior:"smooth", block:"start"});
+$("addForm").scrollIntoView({behavior:"auto", block:"start"});
 }
