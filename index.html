@@ -2,10 +2,11 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>半径 · 生活半径记录</title>
 <link rel="stylesheet" href="styles-1.css">
 <link rel="stylesheet" href="styles-2.css">
+<link rel="stylesheet" href="styles-3.css">
 <meta name="theme-color" content="#0d7d70" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
@@ -46,11 +47,12 @@
         <input id="f-name" placeholder="例如 湖光岩" maxlength="40" autocomplete="off">
       </div>
       <div class="field">
-        <label for="f-addr">地图地址</label>
+        <label for="f-addr">地图地址 <span style="color:var(--text3)">· 输入可搜索，选一个最精确的</span></label>
         <div class="addrrow">
           <input id="f-addr" placeholder="省 / 市 / 区 / 街道，自动识别或手填" maxlength="80" autocomplete="off">
           <button type="button" class="mini" id="btnPickMap">地图选点</button>
         </div>
+        <div class="mapres hidden" id="f-addr-res"></div>
       </div>
       <div class="field">
         <label>类别</label>
@@ -129,6 +131,8 @@
 <div class="toast" id="toast"></div>
 
 <script src="core.js"></script>
+<script src="backup.js"></script>
+<script src="ui.js"></script>
 <script src="checkin.js"></script>
 <script src="radius.js"></script>
 <script src="insights.js"></script>
@@ -136,6 +140,8 @@
 <script src="pattern.js"></script>
 <script src="sample.js"></script>
 <script src="settings.js"></script>
+<script src="search.js"></script>
+<script src="trash.js"></script>
 <script src="map.js"></script>
 <script src="places.js"></script>
 <script src="app.js"></script>
