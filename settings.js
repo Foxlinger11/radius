@@ -5,17 +5,22 @@ openSheet(
 '<button id="setHome">设置基地位置<small>' + (S.home ? esc(S.home.label) + " · " + S.home.lat.toFixed(4) + ", " + S.home.lng.toFixed(4) : "还没设置") + '</small></button>' +
 '<button id="setSample">载入示例数据<small>约 120 条、跨 12 周，先看看效果</small></button>' +
 '<button id="setDropSample">删除示例数据<small>只删示例，保留你自己记的</small></button>' +
-'<button id="setExport">导出数据<small>下载 JSON 备份</small></button>' +
-'<button id="setImport">导入数据<small>从 JSON 文件恢复</small></button>' +
-'<button id="setClear" style="color:var(--warn)">清空全部数据<small>不可恢复</small></button>' +
+'<button id="setExport">导出数据<small>下载完整 JSON 备份</small></button>' +
+'<button id="setImport">导入数据<small>从 JSON 文件合并进来，不会覆盖已有记录</small></button>' +
+'<button id="setClear" style="color:var(--warn)">清空全部数据<small>会先自动下载备份，还要手动输入确认</small></button>' +
 '</div>' +
+(typeof snapListHtml === "function" ? snapListHtml() : '') +
 '<button class="ghost" id="sheetClose" style="margin-top:14px">关闭</button>' +
 '<input type="file" id="fileInput" accept="application/json,.json" class="hidden">'
 );
+document.querySelectorAll("#sheetBox [data-snap]").forEach(function(b){
+b.onclick = function(){ restoreSnap(b.getAttribute("data-snap")); };
+});
 $("sheetClose").onclick = closeSheet;
 $("setHome").onclick = showHomeForm;
 $("setSample").onclick = function(){
-if(S.visits.length && !confirm("这会覆盖当前的 " + S.visits.length + " 条记录，继续？")) return;
+if(S.visits.length && !confirm("这会用示例数据覆盖当前的 " + S.visits.length + " 条记录，继续？\n覆盖前会先自动下载一份备份。")) return;
+if(S.visits.length) downloadBackup(S, "载入示例前");
 try { localStorage.setItem("radius.v2.preSample", JSON.stringify(S)); } catch(e){}
 S = sampleData();
 save(); closeSheet(); renderAll(); go("radius");
@@ -45,13 +50,10 @@ save(); closeSheet(); renderAll();
 toast("已删除 " + removed + " 条示例数据" + (restoredHome ? "，基地已恢复" : ""));
 };
 $("setExport").onclick = function(){
-var blob = new Blob([JSON.stringify(S, null, 2)], {type:"application/json"});
-var a = document.createElement("a");
-a.href = URL.createObjectURL(blob);
-a.download = "radius-" + dayKey(new Date()) + ".json";
-a.click();
-setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1500);
-toast("已导出");
+S.lastExport = Date.now(); save();
+downloadBackup(S, "");
+var bi = $("backupInfo"); if(bi) bi.textContent = backupHintText();
+toast("已导出完整备份");
 };
 $("setImport").onclick = function(){ $("fileInput").click(); };
 $("fileInput").onchange = function(e){
@@ -62,18 +64,30 @@ fr.onload = function(){
 try{
 var o = JSON.parse(fr.result);
 if(!o || !Array.isArray(o.visits)) throw new Error("格式不对");
-S = { home: o.home || null, visits: o.visits };
+var have = {};
+S.visits.forEach(function(v){ have[v.id] = 1; });
+var added = 0;
+o.visits.forEach(function(v){
+if(v && v.id && !have[v.id]){ have[v.id] = 1; S.visits.push(v); added++; }
+});
+if(!S.trash) S.trash = [];
+(Array.isArray(o.trash) ? o.trash : []).forEach(function(t){ if(t && t.v && t.v.id) S.trash.push(t); });
+if(!S.home && o.home) S.home = o.home;
 save(); closeSheet(); renderAll();
-toast("已导入 " + o.visits.length + " 条");
+toast("导入完成：新增 " + added + " 条，原有 " + (S.visits.length - added) + " 条全部保留");
 }catch(err){ toast("导入失败：文件格式不对"); }
 };
 fr.readAsText(f);
 };
 $("setClear").onclick = function(){
-if(!confirm("清空所有记录和基地位置？不可恢复。")) return;
-S = { home: null, visits: [] };
-save(); closeSheet(); renderAll(); go("checkin");
-toast("已清空");
+var ans = prompt("清空会删掉全部 " + S.visits.length + " 条记录。\n点确定后我会先自动下载一份完整备份。\n如仍要清空，请输入：清空");
+if(ans !== "清空"){ toast("已取消，什么都没动"); return; }
+downloadBackup(S, "清空前");
+S = { home: null, visits: [], trash: [] };
+try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){}
+if(typeof wipeBackups === "function") wipeBackups();
+closeSheet(); renderAll(); go("checkin");
+toast("已清空（备份文件已下载）");
 };
 }
 function showHomeForm(){
