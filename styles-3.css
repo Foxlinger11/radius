@@ -29,3 +29,6 @@ section.view.on{animation:viewIn .14s ease}
 @media (max-width:360px){.wrap{padding:0 14px}}
 /* 输入时（手机键盘弹起）先收起底部导航，避免它被顶上来回跳 */
 @media (max-width:720px){body.kb-open nav.tabbar{display:none}}
+.snapbox{margin-top:14px;border-top:1px solid var(--border);padding-top:12px}
+.snapbox h4{margin:0 0 8px;font-size:12.5px;font-weight:600;color:var(--text2)}
+.snaprow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;font-size:12.5px;color:var(--text2);font-variant-numeric:tabular-nums}
