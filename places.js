@@ -51,6 +51,17 @@ if(!names.length){
 return { addr: names.join(" "), short: j.locality || j.city || j.principalSubdivision || "" };
 }).catch(function(){ return null; });
 }
+function resolveAddress(lat, lng, name, fallback){
+return reverseGeocode(lat, lng).then(function(g){
+var shortName = (g && g.short) || "";
+if(g && g.addr){
+var a = g.addr;
+if(name && a.indexOf(name) < 0) a += " " + name;
+return { addr: a, short: name || shortName };
+}
+return { addr: fallback || "", short: name || shortName };
+});
+}
 /* 常去的地方：先写感悟再记下 */
 function openQuickNote(id){
 var src = null;
