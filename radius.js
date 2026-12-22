@@ -29,3 +29,13 @@ if(blank.length >= 5) return "超过一半的方向是空的：" + blank.join("�
 return "还没去过的方向：" + blank.join("、") + "。";
 }
 /* 洞察引擎 */
+
+function ringBuckets(list){
+var edges = [[0,1],[1,3],[3,5],[5,10],[10,20],[20,Infinity]];
+return edges.map(function(e){
+return {
+label: e[1] === Infinity ? "20+ km" : e[0] + "–" + e[1] + " km",
+n: list.filter(function(r){ return r.d >= e[0] && r.d < e[1]; }).length
+};
+});
+}
