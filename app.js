@@ -107,17 +107,16 @@ var dirTx = S.home ? DIRS[dirIndex(bearingDeg(S.home, {lat:lat, lng:lng}))] : ""
 toast(d === null ? "记下了" : "记下了，离家 " + d.toFixed(1) + " 公里 " + dirTx);
 renderAll();
 });
-// 删除
+// 删除：先确认，删完还能撤销
 $("recentList").addEventListener("click", function(e){
 var b = e.target.closest("[data-del]");
 if(!b) return;
-var id = b.dataset.del;
-S.visits = S.visits.filter(function(v){ return v.id !== id; });
-save(); renderAll();
-toast("已删除");
+askDeleteVisit(b.dataset.del);
 });
 // 常去的地方 / 首次引导 / 修改条目 / 地图选点 / 备份时间
 document.addEventListener("click", function(e){
+var ar = $("f-addr-res");
+if(ar && !e.target.closest("#f-addr") && !e.target.closest("#f-addr-res")) ar.classList.add("hidden");
 var q = e.target.closest("[data-quick]");
 if(q){ openQuickNote(q.getAttribute("data-quick")); return; }
 if(e.target.closest("#btnSetHome")){ showHomeForm(); return; }
@@ -129,13 +128,6 @@ S.lastExport = Date.now(); save();
 var bi = $("backupInfo"); if(bi) bi.textContent = backupHintText();
 }
 });
-}
-function hintForGeoError(err){
-if(!err) return "定位失败，用下面的表单手动添加。";
-if(err.code === 1) return "浏览器拒绝了定位权限。用下面的表单手动添加，或点「地图选点」。";
-if(err.code === 2) return "暂时拿不到坐标。用下面的表单手动添加。";
-if(err.code === 3) return "定位超时。用下面的表单手动添加。";
-return "定位失败，用下面的表单手动添加。";
 }
 function backupHintText(){
 return S.lastExport
@@ -164,6 +156,12 @@ navigator.serviceWorker.register("./sw.js").catch(function () {});
 load();
 injectAddControls();
 bind();
+bindAddrSuggest();
+initViewport();
+if(typeof restoredNote === "string" && restoredNote){
+setTimeout(function(){ toast(restoredNote); }, 800);
+}
+else if(typeof backupAfterSave === "function"){ try{ backupAfterSave(S); }catch(e){} }
 document.querySelector('#f-cats .chip[data-cat="' + activeCat + '"]').classList.add("on");
 renderAll();
 if(!S.home){
