@@ -1,20 +1,20 @@
-/* 地图选点：高德底图 + 自由拖动 + 地点搜索（Photon） */
+/* 地图选点：高德底图 + 自由拖动 + 地点搜索（结果按距离就近、显示完整地址） */
 function openMapPicker(){
 var lat = parseFloat($("f-lat").value), lng = parseFloat($("f-lng").value);
 if(!isFinite(lat) || !isFinite(lng)){
 if(S.home && isFinite(S.home.lat)){ lat = S.home.lat; lng = S.home.lng; }
 else { lat = 31.2304; lng = 121.4737; }
 }
-var st = { zoom: 15, gcj: wgs2gcj(lat, lng), picked: null };
+var st = { zoom: 15, gcj: wgs2gcj(lat, lng), picked: null, seq: 0, timer: null };
 openSheet(
 '<h3>在地图上选点</h3>' +
-'<div class="mapsearch"><input id="ms-q" placeholder="搜地点名，如 湖光岩" autocomplete="off"><button type="button" class="mini" id="ms-go">搜索</button></div>' +
+'<div class="mapsearch"><input id="ms-q" placeholder="输入地址或地名，如 湖光岩" autocomplete="off"><button type="button" class="mini" id="ms-go">搜索</button></div>' +
 '<div class="mapres hidden" id="ms-res"></div>' +
 '<div class="mapview" id="mv"><div id="tiles"></div>' +
 '<svg class="mappin" viewBox="0 0 26 34"><path d="M13 1C6.9 1 2 5.9 2 12c0 8.2 11 21 11 21s11-12.8 11-21c0-6.1-4.9-11-11-11z" fill="var(--accent)"/><circle cx="13" cy="12" r="4" fill="#fff"/></svg>' +
 '<div class="mapctrl"><button type="button" id="mz-in" aria-label="放大">＋</button><button type="button" id="mz-out" aria-label="缩小">－</button></div>' +
 '<div class="mapcoord" id="mcoord"></div></div>' +
-'<p class="tiny maphint">拖动地图，让针尖落在目的地；点地图任意处可以直接把针挪过去。</p>' +
+'<p class="tiny maphint">拖动地图或点任意处，让针尖落在目的地；也可以在上面搜地址后从候选里挑。</p>' +
 '<button type="button" class="primary" id="mapUse">用这里</button>' +
 '<button type="button" class="ghost" id="mapCancel" style="margin-top:9px">取消</button>'
 );
@@ -78,60 +78,52 @@ mv.addEventListener("pointercancel", function(){ drag = null; });
 $("mz-in").onclick = function(){ st.zoom = Math.min(18, st.zoom + 1); draw(); };
 $("mz-out").onclick = function(){ st.zoom = Math.max(5, st.zoom - 1); draw(); };
 $("mapCancel").onclick = closeSheet;
-function addrOfProps(p){
-return [p.state, p.city, p.district, p.street, p.name].filter(function(x, k, a){ return x && a.indexOf(x) === k; }).join(" ");
-}
 function doSearch(){
 var q = $("ms-q").value.trim();
 if(!q) return;
 var box = $("ms-res");
+var my = ++st.seq;
 box.classList.remove("hidden");
 box.innerHTML = '<div class="tiny">搜索中…</div>';
-fetch("https://photon.komoot.io/api/?limit=5&q=" + encodeURIComponent(q)).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
-var feats = (j && j.features) || [];
-if(!feats.length){ box.innerHTML = '<div class="tiny">没搜到，换个说法试试（比如「湖光岩」而不是「湛江湖光」），也可以直接拖地图。</div>'; return; }
-box.innerHTML = feats.map(function(f, i){
-var p = f.properties || {};
-return '<button type="button" data-mres="' + i + '">' + esc(p.name || addrOfProps(p)) + '<small>' + esc(addrOfProps(p)) + '</small></button>';
-}).join("");
-box._feats = feats;
-}).catch(function(){ box.innerHTML = '<div class="tiny">搜索服务暂时连不上，可以直接拖地图选点。</div>'; });
+var bias = gcj2wgs(st.gcj.lat, st.gcj.lng);
+searchPlaces(q, bias).then(function(list){
+if(my !== st.seq) return;
+if(!list.length){ box.innerHTML = '<div class="tiny">没搜到。换个更具体的写法试试（比如只写地名「湖光岩」），或者直接拖动地图选点。</div>'; box._list = []; return; }
+renderPlaceResults(box, list, bias, function(r){
+st.zoom = 16;
+st.gcj = wgs2gcj(r.lat, r.lng);
+st.picked = { lat: r.lat, lng: r.lng, name: r.name, addr: r.addr };
+draw();
+box.classList.add("hidden");
+box.innerHTML = "";
+});
+});
 }
 $("ms-go").onclick = doSearch;
-$("ms-q").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); doSearch(); } });
-$("ms-res").addEventListener("click", function(e){
-var b = e.target.closest("[data-mres]");
-if(!b) return;
-var f = $("ms-res")._feats && $("ms-res")._feats[+b.getAttribute("data-mres")];
-if(!f) return;
-var c = f.geometry.coordinates, p = f.properties || {};
-st.zoom = 16;
-st.gcj = wgs2gcj(c[1], c[0]);
-st.picked = { lat: c[1], lng: c[0], name: p.name || "", addr: addrOfProps(p) };
-draw();
-$("ms-res").classList.add("hidden");
-$("ms-res").innerHTML = "";
+$("ms-q").addEventListener("input", function(){
+clearTimeout(st.timer);
+var q = $("ms-q").value.trim();
+if(q.length < 2){ $("ms-res").classList.add("hidden"); return; }
+st.timer = setTimeout(doSearch, 420);
 });
+$("ms-q").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); clearTimeout(st.timer); doSearch(); } });
 $("mapUse").onclick = function(){
-var btn = $("mapUse");
 var w = st.picked ? { lat: st.picked.lat, lng: st.picked.lng } : gcj2wgs(st.gcj.lat, st.gcj.lng);
+var nm = st.picked ? (st.picked.name || "") : "";
+var prelim = st.picked ? (st.picked.addr || "") : "";
 $("f-lat").value = w.lat.toFixed(6);
 $("f-lng").value = w.lng.toFixed(6);
-if(st.picked){
-if(st.picked.addr) $("f-addr").value = st.picked.addr;
-if(!$("f-name").value.trim() && st.picked.name) $("f-name").value = st.picked.name;
+if(prelim) $("f-addr").value = prelim;
+if(nm && !$("f-name").value.trim()) $("f-name").value = nm;
 closeSheet();
 toast("已选好位置");
-return;
-}
-btn.disabled = true; btn.textContent = "识别地址中…";
-reverseGeocode(w.lat, w.lng).then(function(g){
-if(g){
-if(g.addr) $("f-addr").value = g.addr;
-if(!$("f-name").value.trim() && g.short) $("f-name").value = g.short;
-}
-closeSheet();
-toast(g ? "已选好位置，地址已自动填上" : "已选好位置；地址没识别到，可以手填");
+var latKey = $("f-lat").value;
+resolveAddress(w.lat, w.lng, nm, prelim).then(function(r){
+if(!r || !r.addr) return;
+var inp = $("f-addr");
+if(!inp || $("addForm").classList.contains("hidden") || $("f-lat").value !== latKey) return;
+if(inp.value === prelim || !inp.value.trim()) inp.value = r.addr;
+if(!$("f-name").value.trim() && r.short) $("f-name").value = r.short;
 });
 };
 setTimeout(draw, 30);
