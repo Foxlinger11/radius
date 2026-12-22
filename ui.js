@@ -37,3 +37,11 @@ if(!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || "
 }, 200);
 });
 }
+
+function hintForGeoError(err){
+if(!err) return "定位失败，用下面的表单手动添加。";
+if(err.code === 1) return "浏览器拒绝了定位权限。用下面的表单手动添加，或点「地图选点」。";
+if(err.code === 2) return "暂时拿不到坐标。用下面的表单手动添加。";
+if(err.code === 3) return "定位超时。用下面的表单手动添加。";
+return "定位失败，用下面的表单手动添加。";
+}
